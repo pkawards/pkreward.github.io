@@ -2,6 +2,7 @@ import { requestAwards } from '../../core/api.js';
 import { appState, awardData } from '../../core/state.js';
 import { savePendingRewardsExcel, savePendingRewardsPDF } from '../../reports/pending-rewards.js';
 import { openDetailFromSummary, previewFile } from '../../ui/award-detail.js';
+import { selectPendingRewards } from '../../domain/reward-groups.js';
 import { showToast } from '../../ui/modal.js';
 import { renderPendingRewardList, toggleDeptGroup } from './pending-view.js';
 import { renderReceivedRewardList, updateReceivedBulkBar } from './received-view.js';
@@ -423,7 +424,7 @@ function switchRewardTab(tab) {
 }
 
 function updateRewardTabCounts() {
-    const pendingCount = awardData.groupedData.filter(item => item.isGetReward !== true && item.rank !== 'เข้าร่วม').length;
+    const pendingCount = selectPendingRewards(awardData.groupedData).length;
     const receivedCount = awardData.groupedData.filter(item => item.isGetReward === true).length;
     const elPending = document.getElementById('tab-pending-count');
     const elReceived = document.getElementById('tab-received-count');

@@ -19,6 +19,27 @@ const DEPARTMENT_ORDER = [
     "อื่นๆ"
 ];
 
+// Awards still waiting to be handed out, participation certificates included.
+// Every award keeps its full list of students and teachers, so a student with
+// several awards at different levels appears under each of them in the report.
+// _origIndex points back into the source array for row selection.
+export function selectPendingRewards(items, query = '') {
+    let pending = items
+        .map((item, index) => ({ item, index }))
+        .filter(({ item }) => item.isGetReward !== true)
+        .map(({ item, index }) => ({ ...item, students: item.students || [], _origIndex: index }));
+
+    const q = query.toLowerCase();
+    if (q) {
+        pending = pending.filter(item =>
+            (item.competition || '').toLowerCase().includes(q) ||
+            item.students.some(s => ((s.prefix || '') + (s.name || '')).toLowerCase().includes(q)) ||
+            (item.teachers || []).some(t => ((t.prefix || '') + (t.name || '')).toLowerCase().includes(q))
+        );
+    }
+    return pending;
+}
+
 export function groupPendingRewards(items) {
     const groups = {};
     items.forEach(item => {
