@@ -1,5 +1,5 @@
 import { getLevelWeight, getRankWeight, normalizeDate, getPersonRoleSummary } from '../../domain/awards.js';
-import { groupPendingRewards } from '../../domain/reward-groups.js';
+import { groupPendingRewards, selectPendingRewards } from '../../domain/reward-groups.js';
 import { escapeAttribute } from '../../ui/events.js';
 
 function pendingEvidenceAttributes(fileUrls, index) {
@@ -14,43 +14,8 @@ export function renderPendingRewardList(groupedData, isSelectionMode, selectedIt
     const oldTbodies = table.querySelectorAll('tbody');
     oldTbodies.forEach(tb => tb.remove());
 
-    const query = document.getElementById('pending-search-input').value.toLowerCase();
-
-    // 1. Filter Data (isGetReward != true) and exclude 'เข้าร่วม'
-    let pending = groupedData.filter(item => item.isGetReward !== true && item.rank !== 'เข้าร่วม');
-
-    // 2. Student Deduplication: each student only appears at their highest competition level
-    // Build map: studentKey → highest level weight
-    const studentBestLevel = {};
-    pending.forEach(item => {
-        const lvlWeight = getLevelWeight(item.level || '');
-        (item.students || []).forEach(s => {
-            const key = `${s.name || ''}_${s.grade || ''}_${s.room || ''}`;
-            if (!studentBestLevel[key] || lvlWeight > studentBestLevel[key]) {
-                studentBestLevel[key] = lvlWeight;
-            }
-        });
-    });
-
-    // Filter students in each entry: keep only students whose best level matches this entry's level
-    pending = pending.map(item => {
-        const lvlWeight = getLevelWeight(item.level || '');
-        const filteredStudents = (item.students || []).filter(s => {
-            const key = `${s.name || ''}_${s.grade || ''}_${s.room || ''}`;
-            return studentBestLevel[key] === lvlWeight;
-        });
-        // Return a shallow copy with filtered students, preserve original index
-        return { ...item, students: filteredStudents, _origIndex: groupedData.indexOf(item) };
-    }).filter(item => item.students.length > 0); // Remove entries with no students left
-
-    // 3. Search Filter
-    if (query) {
-        pending = pending.filter(item =>
-            (item.competition || '').toLowerCase().includes(query) ||
-            (item.students || []).some(s => ((s.prefix || '') + (s.name || '')).toLowerCase().includes(query)) ||
-            (item.teachers || []).some(t => ((t.prefix || '') + (t.name || '')).toLowerCase().includes(query))
-        );
-    }
+    const query = document.getElementById('pending-search-input').value;
+    const pending = selectPendingRewards(groupedData, query);
 
     const { groups, sortedDepts } = groupPendingRewards(pending);
 
