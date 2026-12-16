@@ -1,11 +1,16 @@
 import { appState } from '../core/state.js';
 import { requestAwards } from '../core/api.js';
 import { openModal, closeModal, showToast } from '../ui/modal.js';
+import { getRoleLabel } from '../domain/awards.js';
 
 let onLogout;
+let openViewAfterLogin;
+// หน้าที่ผู้ใช้กดเข้าก่อนถูกขอให้ล็อกอิน ล็อกอินสำเร็จแล้วจะพาไปหน้านี้ต่อ
+let pendingView = null;
 
-export function initAuth(showDashboard) {
+export function initAuth(showDashboard, openView) {
     onLogout = showDashboard;
+    openViewAfterLogin = openView;
     validateSession();
     updateAuthUI();
     document.getElementById('login-password')?.addEventListener('keydown', event => {
@@ -99,6 +104,10 @@ async function doLogin() {
                 timer: 1500,
                 showConfirmButton: false
             });
+
+            const nextView = pendingView;
+            pendingView = null;
+            if (nextView && openViewAfterLogin) openViewAfterLogin(nextView);
 
         } else {
             // --- Failure Case ---
@@ -196,7 +205,7 @@ function updateAuthUI() {
             `;
         } else {
             authSection.innerHTML = `
-                <button data-action="openModal" data-arg="login-modal" class="px-4 py-2 bg-blue-50 text-blue-600 rounded-lg text-sm font-bold hover:bg-blue-100 transition whitespace-nowrap">เข้าสู่ระบบ</button>
+                <button data-action="openLogin" class="px-4 py-2 bg-blue-50 text-blue-600 rounded-lg text-sm font-bold hover:bg-blue-100 transition whitespace-nowrap">เข้าสู่ระบบ</button>
             `;
         }
     }
@@ -212,7 +221,7 @@ function updateAuthUI() {
             `;
         } else {
             mobileAuthSection.innerHTML = `
-                <button data-action="openModal" data-arg="login-modal"
+                <button data-action="openLogin"
                     class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-slate-800 text-gray-600 dark:text-gray-300 transition" title="เข้าสู่ระบบ">
                     <i data-lucide="log-in" class="w-5 h-5"></i>
                 </button>
@@ -227,11 +236,7 @@ function updateAuthUI() {
             const role = appState.user.role || '-';
             const initial = name.charAt(0).toUpperCase();
 
-            // Role display mapping
-            let roleLabel = role;
-            if (role === 'Admin') roleLabel = 'ผู้ดูแลระบบ';
-            else if (role === 'Teacher') roleLabel = 'ครู';
-            else if (role === 'Student') roleLabel = 'นักเรียน';
+            const roleLabel = getRoleLabel(role);
 
             drawerUserInfo.classList.remove('hidden');
             document.getElementById('drawer-user-avatar').textContent = initial;
@@ -250,10 +255,7 @@ function updateAuthUI() {
             const role = appState.user.role || '-';
             const initial = name.charAt(0).toUpperCase();
 
-            let roleLabel = role;
-            if (role === 'Admin') roleLabel = 'ผู้ดูแลระบบ';
-            else if (role === 'Teacher') roleLabel = 'ครู';
-            else if (role === 'Student') roleLabel = 'นักเรียน';
+            const roleLabel = getRoleLabel(role);
 
             desktopUserInfo.innerHTML = `
                 <div class="flex items-center gap-3 p-2 rounded-xl bg-gray-50 dark:bg-slate-800/50 border border-gray-100 dark:border-slate-700 cursor-pointer hover:bg-blue-50 dark:hover:bg-slate-700 transition group" data-action="switchView" data-arg="my-awards">
@@ -298,8 +300,15 @@ function updateAuthUI() {
     lucide.createIcons();
 }
 
-export function checkAuth() {
+// ปุ่ม "เข้าสู่ระบบ" ที่หัวเว็บ: ล็อกอินแล้วอยู่หน้าเดิม
+function openLogin() {
+    pendingView = null;
+    openModal('login-modal');
+}
+
+export function checkAuth(targetView = null) {
     if (!appState.isLoggedIn) {
+        pendingView = targetView;
         openModal('login-modal');
         showToast('กรุณาเข้าสู่ระบบก่อนใช้งาน', 'warning');
         return false;
@@ -308,6 +317,7 @@ export function checkAuth() {
 }
 
 export const authActions = {
+    openLogin,
     doLogin,
     doResetPassword,
     logout,

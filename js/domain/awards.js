@@ -17,7 +17,8 @@ export function normalizeDate(dateString) {
 export function getRankWeight(rank) {
     if (!rank) return 0;
     // P1: Gold Tier
-    if ((rank.includes("ชนะเลิศ") && !rank.includes("รอง")) || rank.includes("เหรียญทอง")) return 5;
+    // "เหรียญทองแดง" มีคำว่า "เหรียญทอง" อยู่ข้างใน ต้องกันไว้ ไม่งั้นทองแดงได้คะแนนเท่าทอง
+    if ((rank.includes("ชนะเลิศ") && !rank.includes("รอง")) || (rank.includes("เหรียญทอง") && !rank.includes("ทองแดง"))) return 5;
     // P2: Silver Tier
     if (rank.includes("รองชนะเลิศอันดับที่ 1") || rank.includes("รองชนะเลิศอันดับ 1") || rank.includes("เหรียญเงิน")) return 4;
     // P3: Bronze Tier
@@ -38,6 +39,26 @@ export function getLevelWeight(level) {
     if (level.includes("เขต")) return 3;
     if (level.includes("อำเภอ")) return 2;
     return 1; // โรงเรียน
+}
+
+export function getRoleLabel(role) {
+    if (role === 'Admin') return 'ผู้ดูแลระบบ';
+    if (role === 'Teacher') return 'ครู';
+    if (role === 'Student') return 'นักเรียน';
+    return role || '-';
+}
+
+// สีป้ายรางวัล: ทอง / เงิน / ทองแดง / ชมเชย ตามกลุ่มเดียวกับ getRankWeight
+// (เช็ก "ทองแดง" ก่อน "ทอง" และแยก "รองชนะเลิศ" ออกจาก "ชนะเลิศ")
+export function getRankColorClass(rank) {
+    const r = rank || '';
+    const weight = getRankWeight(r);
+    if (weight === 5) return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/40 dark:text-yellow-400';
+    if (weight === 4) return 'bg-gray-100 text-gray-700 dark:bg-slate-700 dark:text-slate-300';
+    if (weight === 3) return 'bg-orange-100 text-orange-800 dark:bg-orange-900/40 dark:text-orange-400';
+    if (weight === 2) return 'bg-teal-100 text-teal-800 dark:bg-teal-900/40 dark:text-teal-400';
+    if (weight === 1) return 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400';
+    return 'bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300';
 }
 
 export function toArray(val) {

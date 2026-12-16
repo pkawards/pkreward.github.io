@@ -78,7 +78,7 @@ function toggleDrawer() {
 function switchView(viewName) {
     // Auth Guard
     if (viewName === 'form' || viewName === 'pending-rewards' || viewName === 'my-awards') {
-        if (!checkAuth()) return;
+        if (!checkAuth(viewName)) return;
 
         // Role Guard (Server Validated)
         if (viewName === 'pending-rewards' && appState.user?.role === 'Student') {
@@ -201,7 +201,7 @@ function initApp() {
     });
 
     fetchAwards();
-    initAuth(() => switchView('dashboard'));
+    initAuth(() => switchView('dashboard'), switchView);
     initAwardForm();
     initRewards();
 }

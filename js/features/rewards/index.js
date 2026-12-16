@@ -76,7 +76,10 @@ function handleRowSelect(id) {
 
 function selectAllVisible() {
     // Select all items currently in pendingRewardData
-    const allIds = pendingRewardData.map(item => awardData.groupedData.indexOf(item));
+    // pendingRewardData เป็นสำเนา ({...item}) จึงต้องใช้ _origIndex ไม่ใช่ indexOf
+    const allIds = pendingRewardData
+        .map(item => item._origIndex ?? awardData.groupedData.indexOf(item))
+        .filter(id => id >= 0);
 
     // If all already selected, deselect all. Otherwise, select all.
     const allSelected = allIds.every(id => selectedItems.has(id));
