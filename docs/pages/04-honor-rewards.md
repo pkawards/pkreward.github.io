@@ -58,8 +58,7 @@
 | เปิด/ปิดโหมด | `#btn-toggle-select` | `toggleSelectionMode` (แสดง `.select-col`, `.row-checkbox`, เลื่อน `#selection-action-bar` ขึ้น) |
 | คลิกแถว/การ์ดเพื่อเลือก | แถว `data-action="handleRowSelect" data-arg=<_origIndex>` | `handleRowSelect`, `updateSelectionUI` |
 | "เลือกแล้ว N รายการ" | `#selected-count` | `updateSelectionUI` |
-| ปุ่ม "เลือกทั้งหมด" | `data-action="selectAllVisible"` | `selectAllVisible` |
-| ปุ่ม "ไม่รับ/ซ่อน" | `data-action="executeBulkAction" data-arg="reject"` | `executeBulkAction('reject')` |
+| ปุ่ม "เลือกทั้งหมด" (กดซ้ำ = ยกเลิกทั้งหมด) | `data-action="selectAllVisible"` | `selectAllVisible` (ใช้ `item._origIndex`) |
 | ปุ่ม "ยืนยันรับรางวัล" | `data-action="executeBulkAction" data-arg="receive"` | `executeBulkAction('receive')` |
 
 `executeBulkAction` → ยืนยันใน `Swal` → POST `action: "mark_rewarded"` พร้อม `ids` → ตั้ง `isGetReward = true` ในข้อมูลในเครื่อง → แสดง `#undo-toast` 8 วินาที (`showUndoToast`)
@@ -115,8 +114,8 @@
 
 ## จุดที่เจอตอนอ่านโค้ด (ยังไม่ได้แก้)
 
-1. **ปุ่ม "เลือกทั้งหมด" ใช้ไม่ได้จริง** `selectAllVisible` หา index ด้วย `awardData.groupedData.indexOf(item)` แต่ `pendingRewardData` เป็นสำเนา (`{...item}`) จึงได้ `-1` ทุกตัว ควรใช้ `item._origIndex`
-2. ปุ่ม "ไม่รับ/ซ่อน" ส่ง `mark_rewarded` เหมือนปุ่มยืนยันรับทุกอย่าง รายการที่ "ซ่อน" จึงไปโผล่ในแท็บ "รับแล้ว"
-3. Excel คอลัมน์ชั้น/ห้อง เขียน `ม.${grade}` แต่ `grade` ที่บันทึกจากฟอร์มเป็น `"ม.1"` อยู่แล้ว น่าจะออกมาเป็น "ม.ม.1/3"
-4. ปุ่มช่วงวันที่สำเร็จรูปคำนวณวันด้วย `toISOString()` (เวลา UTC) ในไทย (UTC+7) วันสิ้นเดือนอาจเลื่อนไปหนึ่งวัน
-5. Safari "Save as PDF" ได้หน้าว่าง (บันทึกไว้แล้วว่าพักไว้ก่อน ใช้ Brave แทน)
+หมายเหตุ: ปุ่ม "ไม่รับ/ซ่อน" ถูกเอาออกจากแถบเลือกแล้ว เพราะหลังบ้านไม่มีสถานะ "ซ่อน" (ส่ง `mark_rewarded` เหมือนยืนยันรับ) `executeBulkAction('reject')` ยังอยู่ในโค้ด ถ้าจะใช้อีกต้องเพิ่มสถานะใน Apps Script ก่อน
+
+1. Excel คอลัมน์ชั้น/ห้อง เขียน `ม.${grade}` แต่ `grade` ที่บันทึกจากฟอร์มเป็น `"ม.1"` อยู่แล้ว น่าจะออกมาเป็น "ม.ม.1/3"
+2. ปุ่มช่วงวันที่สำเร็จรูปคำนวณวันด้วย `toISOString()` (เวลา UTC) ในไทย (UTC+7) วันสิ้นเดือนอาจเลื่อนไปหนึ่งวัน
+3. Safari "Save as PDF" ได้หน้าว่าง (บันทึกไว้แล้วว่าพักไว้ก่อน ใช้ Brave แทน)

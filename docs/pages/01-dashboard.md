@@ -12,7 +12,7 @@
 |---|---|---|
 | ช่องค้นหา "ค้นหาชื่อนักเรียน, รายการ..." | `#search-input` (`data-input="handleSearch"`) | `handleSearch` |
 | ตัวเรียง (ล่าสุด / รางวัล / ระดับ) | `#sort-select` (`data-change="handleSort"`) | `handleSort` → `sortAwards` |
-| ตัวกรองระดับ (ทุกระดับ, นานาชาติ, ชาติ, ภาค, จังหวัด, เขต, โรงเรียน) | `#level-filter-select` (`data-change="handleLevelFilter"`) | `handleLevelFilter` → `handleSearch` |
+| ตัวกรองระดับ (ทุกระดับ, นานาชาติ, ชาติ, ภาค, จังหวัด, เขต, อำเภอ, โรงเรียน) | `#level-filter-select` (`data-change="handleLevelFilter"`) | `handleLevelFilter` → `handleSearch` |
 | การ์ดสถิติ "ผลงานทั้งหมด" | `#stat-total` | `updateDashboardStats` |
 | การ์ดสถิติ "ระดับชาติขึ้นไป" | `#stat-national` | `updateDashboardStats` |
 | การ์ด "ผลงานของครูผู้ฝึกซ้อม 10 อันดับแรก" (กด "ดูข้อมูล") | `data-action="showTeacherStats"` | `showTeacherStats` (แสดงใน `Swal`) |
@@ -49,18 +49,19 @@ fetchAwards (app.js)
 
 ### การ์ดผลงาน (`renderAwards`)
 
-- ป้ายรางวัล: สีเลือกจากคำในชื่อรางวัล (ทอง/ชนะเลิศ, เงิน, ทองแดง, ชมเชย)
+- ป้ายรางวัล: สีจาก `getRankColorClass` (`js/domain/awards.js`) ป้ายยาวจะถูกตัดและขึ้นชื่อเต็มเมื่อเอาเมาส์ชี้
 - ป้ายระดับ: `getLevelColorClass`
 - วันที่: `normalizeDate(item.awardDate)` แสดงแบบไทย, "เพิ่มเมื่อ" ใช้ `formatTimestamp(item.timestamp)`
 - บรรทัดกลุ่ม: `onBehalfOf / department`
-- วงกลมชื่อนักเรียน 3 คนแรก + "+N"
+- ชื่อนักเรียน 2 คนแรก + "และอีก N คน" (ชี้เมาส์เห็นทุกชื่อ) แล้วตามด้วยจำนวนนักเรียน/ครู และปุ่มหลักฐาน
+- `data-arg` ของการ์ดคือ `awardData.groupedData.indexOf(item)` (ตำแหน่งในข้อมูลทั้งหมด ไม่ใช่ใน `filteredData`)
 
 ## อาการ → ดูที่ไหน
 
 | อาการ | ดูที่ |
 |---|---|
 | ค้นหาชื่อแล้วไม่เจอ ทั้งที่มีข้อมูล | `handleSearch` (ดูว่าฟิลด์นั้นถูกค้นไหม, ข้อมูลอาจเป็น string ไม่ใช่ array ให้ใช้ `toArray`) |
-| ตัวกรองระดับได้ผลไม่ตรง | `handleSearch` ส่วน Level Filter และ value ของ `<option>` ใน `#level-filter-select` |
+| ตัวกรองระดับได้ผลไม่ตรง | `handleSearch` ส่วน Level Filter (เทียบ `normalizeLevel(item.level)` กับ value ของ `<option>` ใน `#level-filter-select`) |
 | เรียงผิด | `sortAwards`, `getRankWeight`, `getLevelWeight` |
 | ตัวเลขสถิติผิด | `updateDashboardStats` |
 | อันดับครูผิด | `showTeacherStats` |
@@ -72,8 +73,4 @@ fetchAwards (app.js)
 
 ## จุดที่เจอตอนอ่านโค้ด (ยังไม่ได้แก้)
 
-1. **กดการ์ดตอนค้นหาหรือกรองอยู่ ป๊อปอัปอาจเปิดผิดรายการ** `renderAwards` ใส่ `data-arg` เป็นตำแหน่งใน `filteredData` แต่ `openDetail` ไปอ่าน `awardData.groupedData[index]` สองอันนี้ตรงกันเฉพาะตอนไม่ได้ค้นหา/กรอง
-2. **อันดับครู (`showTeacherStats`) คะแนนเป็น 0 หมด** เพราะอ่าน `item["Award Level"]` กับ `item["Award Rank"]` ซึ่งเป็นชื่อฟิลด์แบบเก่า ข้อมูลปัจจุบันใช้ `item.level` กับ `item.rank` ลำดับที่เห็นจึงเป็นลำดับเดิมของข้อมูล ไม่ใช่คะแนนจริง
-3. ตัวกรอง "ระดับชาติ" ใช้ `includes('ชาติ')` เลยรวม "นานาชาติ" มาด้วย
-4. ป้ายรางวัล "เหรียญทองแดง" ได้สีทอง เพราะเช็ก `ทอง` ก่อน `ทองแดง`
-5. หน้านี้ **ไม่มีตัวกรองช่วงวันที่** มีแค่ตัวเรียง "ล่าสุด (วันที่เพิ่ม)" ตัวกรองช่วงวันที่มีเฉพาะแท็บ "รับแล้ว" ในหน้า [04](04-honor-rewards.md)
+1. หน้านี้ **ไม่มีตัวกรองช่วงวันที่** มีแค่ตัวเรียง "ล่าสุด (วันที่เพิ่ม)" ตัวกรองช่วงวันที่มีเฉพาะแท็บ "รับแล้ว" ในหน้า [04](04-honor-rewards.md)
