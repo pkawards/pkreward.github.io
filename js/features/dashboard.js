@@ -338,15 +338,12 @@ function renderAwards() {
                         <div class="text-[10px] text-slate-300 dark:text-slate-600 mt-1">เพิ่มเมื่อ: ${formatTimestamp(item.timestamp)}</div>
                     </div>
 
-                    <div class="flex justify-between items-end gap-3 border-t border-slate-100 dark:border-slate-700/50 pt-3 mt-2 relative z-10">
-                        <div class="min-w-0 flex-1">
-                            ${studentHTML}
-                        </div>
-                        <div class="shrink-0 text-[10px] text-slate-400 flex flex-col items-end font-medium">
-                            ${students.length > 0 ? `<span>นักเรียน ${students.length} คน</span>` : ''}
-                            ${teachers.length > 0 ? `<span>ครู ${teachers.length} คน</span>` : ''}
+                    <div class="border-t border-slate-100 dark:border-slate-700/50 pt-3 mt-2 space-y-2 relative z-10">
+                        ${studentHTML}
+                        <div class="flex justify-between items-center gap-2 text-[11px] text-slate-400 font-medium">
+                            <span>${[students.length > 0 ? `นักเรียน ${students.length} คน` : '', teachers.length > 0 ? `ครู ${teachers.length} คน` : ''].filter(Boolean).join(' · ')}</span>
                             ${(item.fileUrls && (Array.isArray(item.fileUrls) ? item.fileUrls.length > 0 : item.fileUrls)) ?
-                `<button data-action="openDetail" data-arg="${globalIndex}" class="mt-1 text-[10px] text-blue-600 hover:text-blue-800 font-bold flex items-center gap-1 bg-blue-50 hover:bg-blue-100 px-2 py-0.5 rounded-md transition">
+                `<button data-action="openDetail" data-arg="${globalIndex}" class="shrink-0 text-[11px] text-blue-600 hover:text-blue-800 font-bold flex items-center gap-1 bg-blue-50 hover:bg-blue-100 px-2 py-0.5 rounded-md transition">
                                     <i data-lucide="paperclip" class="w-3 h-3"></i> หลักฐาน
                                 </button>` : ''}
                         </div>
