@@ -1,5 +1,5 @@
 import { awardData } from '../core/state.js';
-import { formatTimestamp, normalizeLevel } from '../domain/awards.js';
+import { formatTimestamp, getRankColorClass, normalizeLevel } from '../domain/awards.js';
 import { escapeAttribute } from '../ui/events.js';
 import { getLevelColorClass } from './dashboard.js';
 
@@ -140,13 +140,7 @@ export function renderSubjectSummary() {
 
         items.forEach(item => {
             const globalIdx = awardData.groupedData.indexOf(item);
-            const r = item.rank || '';
-            let rankClass = 'bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300';
-            if (r.includes('ทอง') || r.includes('ชนะเลิศ')) rankClass = 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/40 dark:text-yellow-400';
-            else if (r.includes('เงิน')) rankClass = 'bg-gray-100 text-gray-700 dark:bg-slate-700 dark:text-slate-300';
-            else if (r.includes('ทองแดง')) rankClass = 'bg-orange-100 text-orange-800 dark:bg-orange-900/40 dark:text-orange-400';
-            else if (r.includes('ชมเชย')) rankClass = 'bg-teal-100 text-teal-800 dark:bg-teal-900/40 dark:text-teal-400';
-            else if (r.includes('เข้าร่วม')) rankClass = 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400';
+            const rankClass = getRankColorClass(item.rank);
 
             const l = item.level || '';
             let levelClass = getLevelColorClass(l);

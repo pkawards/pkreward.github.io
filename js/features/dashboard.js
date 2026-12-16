@@ -1,5 +1,6 @@
 import { awardData } from '../core/state.js';
-import { formatTimestamp, getLevelWeight, getRankWeight, normalizeDate, toArray } from '../domain/awards.js';
+import { formatTimestamp, getLevelWeight, getRankColorClass, getRankWeight, normalizeDate, normalizeLevel, toArray } from '../domain/awards.js';
+import { escapeAttribute } from '../ui/events.js';
 
 const ITEMS_PER_PAGE = 50;
 let filteredData = [];
@@ -64,10 +65,8 @@ export function handleSearch() {
         const matchSearch = matchComp || matchStudent || matchTeacher || matchDept || matchOrg;
 
         // Level Filter
-        if (levelFilter !== 'all') {
-            const lvl = (item.level || '').toLowerCase();
-            if (!lvl.includes(levelFilter.toLowerCase())) return false;
-        }
+        // ใช้ normalizeLevel เพื่อไม่ให้ "ระดับชาติ" ไปรวม "นานาชาติ"
+        if (levelFilter !== 'all' && normalizeLevel(item.level) !== levelFilter) return false;
 
         return matchSearch;
     });
@@ -109,8 +108,8 @@ function showTeacherStats() {
         // Calculate Score for this Item
         // Level: Int(5), Nat(4), Reg(3), Zone(2), Sch(1)
         // Rank: Winner(10), Gold(9), Silver(8), Bronze(7)...
-        const levelScore = getLevelWeight(item["Award Level"]);
-        const rankScore = getRankWeight(item["Award Rank"]);
+        const levelScore = getLevelWeight(item.level);
+        const rankScore = getRankWeight(item.rank);
 
         // Formula: Level is multiplier or base?
         // Let's simple sum: (Level * 10) + Rank. This separates levels distinctly.
@@ -148,7 +147,7 @@ function showTeacherStats() {
     const html = `
         <div class="text-left">
             <p class="text-xs text-gray-500 mb-3 text-center">
-               *คะแนนคำนวณจากระดับรางวัลและผลการแข่งขัน (ระดับชาติ x10 + เหรียญรางวัล)
+               *คะแนนต่อผลงาน = ระดับ × 10 + รางวัล (เช่น ระดับชาติ เหรียญทอง = 6×10 + 5 = 65)
             </p>
             <div class="overflow-hidden rounded-xl border border-gray-100 dark:border-slate-700">
                 <table class="w-full text-sm item-table">
@@ -193,7 +192,7 @@ function showDeptStats() {
 
     // 1. Aggregate Stats using onBehalfOf
     awardData.groupedData.forEach(item => {
-        const depts = item.onBehalfOf || [];
+        const depts = toArray(item.onBehalfOf);
         if (depts.length > 0) {
             const uniqueDepts = new Set(depts.filter(d => d && d.trim()));
             if (uniqueDepts.size > 0) {
@@ -277,7 +276,7 @@ function renderAwards() {
     if (maxPage > 1) controls.classList.remove('hidden');
     else controls.classList.add('hidden');
 
-    list.innerHTML = pageData.map((item, idx) => {
+    list.innerHTML = pageData.map(item => {
         // Fixed Date Logic using normalizeDate
         let dateStr = '-';
         const normalDate = normalizeDate(item.awardDate);
@@ -289,13 +288,7 @@ function renderAwards() {
             });
         }
 
-        // Rank Formatting
-        let rankClass = "bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300";
-        const r = item.rank || "";
-        if (r.includes("ทอง") || r.includes("ชนะเลิศ")) rankClass = "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/40 dark:text-yellow-400";
-        else if (r.includes("เงิน")) rankClass = "bg-gray-100 text-gray-700 dark:bg-slate-700 dark:text-slate-300";
-        else if (r.includes("ทองแดง")) rankClass = "bg-orange-100 text-orange-800 dark:bg-orange-900/40 dark:text-orange-400";
-        else if (r.includes("ชมเชย")) rankClass = "bg-teal-100 text-teal-800 dark:bg-teal-900/40 dark:text-teal-400";
+        const rankClass = getRankColorClass(item.rank);
 
         let levelClass = getLevelColorClass(item.level);
 
@@ -310,48 +303,47 @@ function renderAwards() {
         }
         const dept = deptStr || "-";
 
-        // Avatars
         const students = item.students || [];
         const teachers = item.teachers || [];
 
-        const avatarHTML = students.slice(0, 3).map(s => {
-            const char = s.name ? s.name.charAt(0) : '?';
-            return `<div class="inline-block h-6 w-6 rounded-full ring-2 ring-white bg-gray-200 flex items-center justify-center text-[10px] font-bold text-gray-600 cursor-help" title="${s.name}">${char}</div>`;
-        }).join('');
-        const moreCount = students.length > 3 ? `<div class="inline-block h-6 w-6 rounded-full ring-2 ring-white bg-gray-100 flex items-center justify-center text-[10px] font-bold text-gray-500">+${students.length - 3}</div>` : '';
+        // ชื่อนักเรียน 2 คนแรก + "และอีก N คน"
+        const studentNames = students.map(s => `${s.prefix || ''}${s.name || ''}`.trim()).filter(Boolean);
+        let studentText = studentNames.slice(0, 2).join(', ');
+        if (studentNames.length > 2) studentText += ` และอีก ${studentNames.length - 2} คน`;
+        const studentHTML = studentText
+            ? `<div class="flex items-center gap-1.5 min-w-0 text-xs text-slate-600 dark:text-slate-300" title="${escapeAttribute(studentNames.join(', '))}">
+                    <i data-lucide="users" class="w-3.5 h-3.5 shrink-0 text-slate-400"></i>
+                    <span class="truncate">${escapeAttribute(studentText)}</span>
+               </div>`
+            : '';
 
-        const globalIndex = start + idx;
+        // data-arg ต้องเป็นตำแหน่งใน awardData.groupedData (openDetail อ่านจากที่นั่น) ไม่ใช่ตำแหน่งใน filteredData
+        const globalIndex = awardData.groupedData.indexOf(item);
+        const rankText = item.rank || 'รางวัล';
+        const levelText = item.level || 'ทั่วไป';
 
         return `
                 <div data-action="openDetail" data-arg="${globalIndex}" class="bg-white/80 dark:bg-slate-800/80 border border-blue-50 dark:border-slate-700/50 rounded-2xl p-5 shadow-sm dark:shadow-none hover-lift transition-all duration-300 cursor-pointer fade-in relative overflow-hidden group">
-                    <div class="flex justify-between items-start mb-2 relative z-10">
-                        <div class="flex gap-2">
-                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${rankClass} ring-1 ring-inset ring-black/5 dark:ring-white/10">
-                                ${item.rank || 'รางวัล'}
-                            </span>
-                            <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-medium ${levelClass} ring-1 ring-inset ring-black/5 dark:ring-white/10">
-                                ${item.level || 'ทั่วไป'}
-                            </span>
+                    <div class="flex justify-between items-start gap-2 mb-2 relative z-10">
+                        <div class="flex flex-wrap gap-1.5 min-w-0">
+                            <span class="max-w-full truncate whitespace-nowrap px-2.5 py-0.5 rounded-full text-xs font-medium ${rankClass} ring-1 ring-inset ring-black/5 dark:ring-white/10" title="${escapeAttribute(rankText)}">${rankText}</span>
+                            <span class="max-w-full truncate whitespace-nowrap px-2 py-0.5 rounded-md text-[11px] font-medium ${levelClass} ring-1 ring-inset ring-black/5 dark:ring-white/10" title="${escapeAttribute(levelText)}">${levelText}</span>
                         </div>
-                        <span class="text-xs text-slate-400 dark:text-slate-500 whitespace-nowrap ml-2 font-medium">${dateStr}</span>
+                        <span class="shrink-0 text-xs text-slate-400 dark:text-slate-500 whitespace-nowrap font-medium pt-0.5">${dateStr}</span>
                     </div>
-                    <h3 class="font-bold text-slate-800 dark:text-white text-lg leading-tight mb-1 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition tracking-tight line-clamp-2 relavtie z-10">${item.competition}</h3>
+                    <h3 class="font-bold text-slate-800 dark:text-white text-lg leading-tight mb-1 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition tracking-tight line-clamp-2 relative z-10" title="${escapeAttribute(item.competition || '')}">${item.competition}</h3>
                     <div class="text-xs text-slate-500 dark:text-slate-400 mb-4 relative z-10">
                         <div class="font-medium truncate" title="${dept}">${dept}</div>
                         <!-- Extra dept div removed since joined above -->
                         <div class="text-[10px] text-slate-300 dark:text-slate-600 mt-1">เพิ่มเมื่อ: ${formatTimestamp(item.timestamp)}</div>
                     </div>
 
-                    <div class="flex justify-between items-end border-t border-slate-100 dark:border-slate-700/50 pt-3 mt-2 relative z-10">
-                        <div class="flex -space-x-2 overflow-hidden items-center pl-1">
-                            ${avatarHTML}
-                            ${moreCount}
-                        </div>
-                        <div class="text-[10px] text-slate-400 flex flex-col items-end font-medium">
-                            ${students.length > 0 ? `<span>นักเรียน ${students.length} คน</span>` : ''}
-                            ${teachers.length > 0 ? `<span>ครู ${teachers.length} คน</span>` : ''}
+                    <div class="border-t border-slate-100 dark:border-slate-700/50 pt-3 mt-2 space-y-2 relative z-10">
+                        ${studentHTML}
+                        <div class="flex justify-between items-center gap-2 text-[11px] text-slate-400 font-medium">
+                            <span>${[students.length > 0 ? `นักเรียน ${students.length} คน` : '', teachers.length > 0 ? `ครู ${teachers.length} คน` : ''].filter(Boolean).join(' · ')}</span>
                             ${(item.fileUrls && (Array.isArray(item.fileUrls) ? item.fileUrls.length > 0 : item.fileUrls)) ?
-                `<button data-action="openDetail" data-arg="${globalIndex}" class="mt-1 text-[10px] text-blue-600 hover:text-blue-800 font-bold flex items-center gap-1 bg-blue-50 hover:bg-blue-100 px-2 py-0.5 rounded-md transition">
+                `<button data-action="openDetail" data-arg="${globalIndex}" class="shrink-0 text-[11px] text-blue-600 hover:text-blue-800 font-bold flex items-center gap-1 bg-blue-50 hover:bg-blue-100 px-2 py-0.5 rounded-md transition">
                                     <i data-lucide="paperclip" class="w-3 h-3"></i> หลักฐาน
                                 </button>` : ''}
                         </div>

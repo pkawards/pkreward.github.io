@@ -1,6 +1,6 @@
 import { requestAwards } from '../core/api.js';
 import { appState, awardData } from '../core/state.js';
-import { getPersonRoleType, normalizeDate, toArray } from '../domain/awards.js';
+import { getPersonRoleType, getRankColorClass, getRoleLabel, normalizeDate, toArray } from '../domain/awards.js';
 import { closeModal, openModal, showToast } from '../ui/modal.js';
 import { handleSearch } from './dashboard.js';
 
@@ -22,7 +22,7 @@ export function renderMyAwards() {
 
     if (avatarEl) avatarEl.textContent = userName.charAt(0) || '?';
     if (nameEl) nameEl.textContent = userName;
-    if (roleEl) roleEl.textContent = user.role || '-';
+    if (roleEl) roleEl.textContent = getRoleLabel(user.role);
     if (subtitleEl) subtitleEl.textContent = isAdmin ? 'ดูและแก้ไขผลงานทั้งหมดในระบบ' : 'รายการที่คุณเพิ่มเข้าระบบ';
 
     // Filter awards by author or show all for admin
@@ -69,11 +69,7 @@ export function renderMyAwards() {
         const moreStd = (item.students || []).length > 2 ? ` +${item.students.length - 2}` : '';
         const groups = toArray(item.onBehalfOf).join(', ') || '-';
 
-        let rankClass = 'bg-gray-100 text-gray-600';
-        const r = item.rank || '';
-        if (r.includes('ทอง') || (r.includes('ชนะเลิศ') && !r.includes('รอง'))) rankClass = 'bg-yellow-100 text-yellow-700';
-        else if (r.includes('เงิน')) rankClass = 'bg-gray-200 text-gray-700';
-        else if (r.includes('ทองแดง')) rankClass = 'bg-orange-100 text-orange-700';
+        const rankClass = getRankColorClass(item.rank);
 
         const authorLabel = isAdmin && item.author ? `<span class="text-[10px] text-gray-400 ml-auto">โดย ${item.author}</span>` : '';
 

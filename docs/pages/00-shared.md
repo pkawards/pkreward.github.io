@@ -16,7 +16,7 @@
 | `js/ui/modal.js` | `openModal`, `closeModal`, `showToast` |
 | `js/ui/award-detail.js` | ป๊อปอัปรายละเอียดผลงาน (`detail-modal`) และพรีวิวไฟล์แนบ |
 | `js/features/auth.js` | ล็อกอิน, ลืมรหัสผ่าน, ออกจากระบบ, ตรวจ token, แสดงชื่อผู้ใช้ |
-| `js/domain/awards.js` | ฟังก์ชันข้อมูลล้วน: แปลงวันที่, น้ำหนักรางวัล/ระดับ, `toArray`, บทบาทครู/ผู้บริหาร |
+| `js/domain/awards.js` | ฟังก์ชันข้อมูลล้วน: แปลงวันที่, น้ำหนักรางวัล/ระดับ, สีป้ายรางวัล `getRankColorClass`, ชื่อ role ภาษาไทย `getRoleLabel`, `toArray`, บทบาทครู/ผู้บริหาร |
 | `js/domain/reward-groups.js` | เลือกและจัดกลุ่มรางวัลที่รอรับ (ใช้ในหน้า 04 และรายงาน PDF/Excel) |
 | `js/dev/mock-awards.js` | ข้อมูลปลอมสำหรับทดสอบ เรียกจากคอนโซลด้วย `injectMockData(100)` |
 | `tests/*.mjs` | เทสต์ Node (`node --test tests/*.mjs`) |
@@ -61,7 +61,7 @@
 - เมนูเดสก์ท็อป: ปุ่ม `#sidebar-dashboard`, `#sidebar-subject`, `#sidebar-form`, `#sidebar-pending`, `#sidebar-my-awards` (`data-action="switchView"`)
 - เมนูมือถือ: ลิ้นชัก `#nav-drawer` เปิดปิดด้วย `toggleDrawer` ปุ่มข้างในใช้ `switchDrawerView` (สลับหน้าแล้วปิดลิ้นชัก)
 - `switchView(viewName)` ใน `js/app.js`
-  - หน้า `form`, `pending-rewards`, `my-awards` ต้องล็อกอิน (`checkAuth`) ถ้ายังไม่ล็อกอินจะเปิด `login-modal`
+  - หน้า `form`, `pending-rewards`, `my-awards` ต้องล็อกอิน (`checkAuth(viewName)`) ถ้ายังไม่ล็อกอินจะเปิด `login-modal` และจำหน้านั้นไว้ ล็อกอินสำเร็จแล้วพาไปหน้านั้นต่อ
   - หน้า `pending-rewards` ห้าม role `Student` (ขึ้น "เข้าถึงไม่ได้")
   - ซ่อนทุก `view-*` แล้วแสดงเฉพาะหน้าที่เลือก และเรียกฟังก์ชันเรนเดอร์ของหน้านั้น
   - `updateSidebarActiveState` ไฮไลต์เมนูที่เลือก
@@ -101,8 +101,9 @@
 
 - token เก็บใน `localStorage.authToken` (มี `user_token`, `user_info` เก็บซ้ำไว้ด้วย)
 - เปิดเว็บมา `initAuth` → `validateSession` ส่ง `validate_token` ไปเซิร์ฟเวอร์ ถ้าผ่านจะได้ `appState.user` (`username`, `role`)
-- role ที่ใช้: `Admin` (ผู้ดูแลระบบ), `Teacher` (ครู), `Student` (นักเรียน)
-- `checkAuth()` ใช้กั้นหน้าที่ต้องล็อกอิน
+- role ที่ใช้: `Admin` (ผู้ดูแลระบบ), `Teacher` (ครู), `Student` (นักเรียน) แปลงเป็นไทยด้วย `getRoleLabel` (`js/domain/awards.js`)
+- `checkAuth(targetView)` ใช้กั้นหน้าที่ต้องล็อกอิน เก็บ `targetView` ไว้ใน `pendingView` แล้ว `doLogin` เรียก `switchView` ไปหน้านั้นหลังล็อกอินสำเร็จ (`initAuth` รับ `switchView` มาจาก `js/app.js`)
+- ปุ่ม "เข้าสู่ระบบ" ที่หัวเว็บใช้ `data-action="openLogin"` ซึ่งล้าง `pendingView` ก่อน (ล็อกอินแล้วอยู่หน้าเดิม)
 
 ### action ที่ส่งไปหลังบ้าน (POST ผ่าน `requestAwards`)
 
@@ -147,6 +148,6 @@
 |---|---|
 | กลุ่มสาระฯ | `index.html`: `#comp-dept-group` (ฟอร์มเพิ่ม), `#edit-on-behalf-select` (แก้ไข), `#tch-dept` (ป๊อปอัปครู) และ `DEPARTMENT_ORDER` ใน `js/domain/reward-groups.js` (ลำดับกลุ่มใน PDF) |
 | กลุ่มงาน | `index.html`: `#comp-dept-work`, `#edit-dept-select` |
-| รางวัล | `index.html`: `#comp-rank`, `#edit-comp-rank`; น้ำหนักใน `getRankWeight` (`js/domain/awards.js`); สีป้ายใน `renderAwards` (dashboard), `renderSubjectSummary`, `renderMyAwards` |
-| ระดับ | `index.html`: radio `name="level"` (ฟอร์ม), `#edit-comp-level`, `#level-filter-select` (dashboard), ปุ่ม `btn-filter-lvl-*` (สรุปกลุ่มสาระ); `levelMap` ใน `saveAward`; `getLevelWeight`, `normalizeLevel` (`js/domain/awards.js`); สีใน `getLevelColorClass` (`js/features/dashboard.js`) |
+| รางวัล | `index.html`: `#comp-rank`, `#edit-comp-rank`; น้ำหนักใน `getRankWeight` (`js/domain/awards.js`); สีป้ายใน `getRankColorClass` (`js/domain/awards.js`, ใช้ร่วมกันทั้ง dashboard, สรุปกลุ่มสาระ, ผลงานของฉัน) |
+| ระดับ | `index.html`: radio `name="level"` (ฟอร์ม), `#edit-comp-level`, `#level-filter-select` (dashboard, value เป็นคีย์ของ `normalizeLevel`), ปุ่ม `btn-filter-lvl-*` (สรุปกลุ่มสาระ); `levelMap` ใน `saveAward`; `getLevelWeight`, `normalizeLevel` (`js/domain/awards.js`); สีใน `getLevelColorClass` (`js/features/dashboard.js`) |
 | ห้องเรียน 1–15 | สร้างใน `initParticipants` (`js/features/award-form/participants.js`) |
